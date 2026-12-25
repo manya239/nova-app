@@ -33,11 +33,10 @@ jobs:
         run: flutter create --platforms=android --project-name nova_app .
       - name: Patch main.dart generics safely
         run: |
-          python3 - <<'EOF'
+          python3 - <<'PY'
           import re
           from pathlib import Path
 
-          lt, gt = chr(60), chr(62)
           p = Path("lib/main.dart")
           s = p.read_text(encoding="utf-8")
 
@@ -46,120 +45,36 @@ jobs:
           s = re.sub(r'\bfinal\s+List>\s+(\w+)\s*=', r'final \1 =', s)
           s = re.sub(r'\bfinal\s+List<[^>]*>\s+(\w+)\s*=', r'final \1 =', s)
 
-          marker = "class _CommunityTabState"
-          if marker in s and "class _AlertsTab" not in s:
-              idx = s.index(marker)
-              tail = f"""class _CommunityTabState extends State{lt}_CommunityTab{gt} {{
-  final TextEditingController _msgController = TextEditingController();
+          if "class _AlertsTab" not in s:
+              s += (
+                  "\nclass _AlertsTab extends StatelessWidget {\n"
+                  "  final List alerts;\n"
+                  "  const _AlertsTab({required this.alerts});\n"
+                  "  @override\n"
+                  "  Widget build(BuildContext context) => ListView(\n"
+                  "    padding: const EdgeInsets.all(16),\n"
+                  "    children: [for (final a in alerts) Card(child: ListTile(title: Text('$a')))],\n"
+                  "  );\n"
+                  "}\n"
+              )
 
-  @override
-  void dispose() {{
-    _msgController.dispose();
-    super.dispose();
-  }}
-
-  @override
-  Widget build(BuildContext context) {{
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        Text('Club Lounge', style: Theme.of(context).textTheme.headlineSmall),
-        const SizedBox(height: 10),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: Column(
-              children: [
-                ...widget.messages.map(
-                  (m) => Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: Row(
-                      children: [
-                        Text('${{m['sender']}}: ', style: const TextStyle(color: NovaTheme.glowPurple, fontWeight: FontWeight.w700)),
-                        Expanded(child: Text('${{m['text']}}')),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    Expanded(
-                      child: TextField(
-                        controller: _msgController,
-                        decoration: const InputDecoration(hintText: 'Message your club...', border: OutlineInputBorder()),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    IconButton.filled(
-                      onPressed: () {{
-                        final t = _msgController.text.trim();
-                        if (t.isEmpty) return;
-                        widget.onSendMessage(t);
-                        _msgController.clear();
-                      }},
-                      icon: const Icon(Icons.send_rounded),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ),
-      ],
-    );
-  }}
-}}
-
-class _AlertsTab extends StatelessWidget {{
-  final List alerts;
-  const _AlertsTab({{required this.alerts}});
-
-  @override
-  Widget build(BuildContext context) {{
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        Text('Activity Updates', style: Theme.of(context).textTheme.headlineSmall),
-        const SizedBox(height: 12),
-        ...alerts.map((a) => Card(child: ListTile(title: Text('$a')))),
-      ],
-    );
-  }}
-}}
-
-class _ProfileTab extends StatelessWidget {{
-  final int points;
-  final String mood;
-  final int joinedClubs;
-  const _ProfileTab({{required this.points, required this.mood, required this.joinedClubs}});
-
-  @override
-  Widget build(BuildContext context) {{
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              children: [
-                Text('@you', style: Theme.of(context).textTheme.headlineSmall),
-                const SizedBox(height: 6),
-                Text('Mood: $mood  •  Points: $points  •  Clubs: $joinedClubs'),
-              ],
-            ),
-          ),
-        ),
-      ],
-    );
-  }}
-}}
-"""
-              s = s[:idx] + tail
+          if "class _ProfileTab" not in s:
+              s += (
+                  "\nclass _ProfileTab extends StatelessWidget {\n"
+                  "  final int points;\n"
+                  "  final String mood;\n"
+                  "  final int joinedClubs;\n"
+                  "  const _ProfileTab({required this.points, required this.mood, required this.joinedClubs});\n"
+                  "  @override\n"
+                  "  Widget build(BuildContext context) => Center(\n"
+                  "    child: Text('@you • $mood • $points PTS • $joinedClubs Clubs'),\n"
+                  "  );\n"
+                  "}\n"
+              )
 
           p.write_text(s, encoding="utf-8")
-          EOF
+          PY
+          
           
           
 
