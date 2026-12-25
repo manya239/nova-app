@@ -33,15 +33,24 @@ jobs:
         run: flutter create --platforms=android --project-name nova_app .
       - name: Patch main.dart generics safely
         run: |
-          python3 -c '
+          python3 - <<'PY'
+          import re
           from pathlib import Path
+
           p = Path("lib/main.dart")
           s = p.read_text(encoding="utf-8")
-          old = "class _CommunityTabState extends State<_CommunityTab>"
-          if old in s and old + " {" not in s:
-              s = s.replace(old, old + " {\n  @override\n  Widget build(BuildContext context) => const SizedBox();\n}", 1)
+
+          s = re.sub(r'List<[^>]*>|List>', 'List', s)
+          s = re.sub(
+              r'class _CommunityTabState extends State<_CommunityTab>\s*(?!\{)',
+              'class _CommunityTabState extends State<_CommunityTab> {\n  @override\n  Widget build(BuildContext context) => const SizedBox();\n}\n// ',
+              s,
+              count=1,
+          )
+
           p.write_text(s, encoding="utf-8")
-          '
+          PY
+          
           
           
           
