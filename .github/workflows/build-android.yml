@@ -30,7 +30,7 @@ jobs:
         run: flutter pub get
 
       - name: Create Android project if missing
-        run: flutter create --platforms=android .
+        run: flutter create --platforms=android --project-name nova_app .
 
       - name: Build debug APK
         run: flutter build apk --debug
