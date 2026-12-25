@@ -30,7 +30,8 @@ class NovaShell extends StatefulWidget {
 class _NovaShellState extends State<NovaShell> {
   int _currentIndex = 0;
 
-  final List> _tabs = const [
+    final _tabs = const [
+      
     {'label': 'Home', 'icon': Icons.home_rounded, 'subtitle': 'Your World'},
     {'label': 'Explore', 'icon': Icons.explore_rounded, 'subtitle': 'Discover Trends'},
     {'label': 'Play', 'icon': Icons.sports_esports_rounded, 'subtitle': 'Your Playground'},
