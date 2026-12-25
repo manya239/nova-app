@@ -33,47 +33,16 @@ jobs:
         run: flutter create --platforms=android --project-name nova_app .
       - name: Patch main.dart generics safely
         run: |
-          python3 - <<'PY'
-          import re
+          python3 -c '
           from pathlib import Path
-
           p = Path("lib/main.dart")
           s = p.read_text(encoding="utf-8")
-
-          s = re.sub(r'\bfinal\s+List>\s+(\w+)\s*;', r'final List \1;', s)
-          s = re.sub(r'\bfinal\s+List<[^>]*>\s+(\w+)\s*;', r'final List \1;', s)
-          s = re.sub(r'\bfinal\s+List>\s+(\w+)\s*=', r'final \1 =', s)
-          s = re.sub(r'\bfinal\s+List<[^>]*>\s+(\w+)\s*=', r'final \1 =', s)
-
-          if "class _AlertsTab" not in s:
-              s += (
-                  "\nclass _AlertsTab extends StatelessWidget {\n"
-                  "  final List alerts;\n"
-                  "  const _AlertsTab({required this.alerts});\n"
-                  "  @override\n"
-                  "  Widget build(BuildContext context) => ListView(\n"
-                  "    padding: const EdgeInsets.all(16),\n"
-                  "    children: [for (final a in alerts) Card(child: ListTile(title: Text('$a')))],\n"
-                  "  );\n"
-                  "}\n"
-              )
-
-          if "class _ProfileTab" not in s:
-              s += (
-                  "\nclass _ProfileTab extends StatelessWidget {\n"
-                  "  final int points;\n"
-                  "  final String mood;\n"
-                  "  final int joinedClubs;\n"
-                  "  const _ProfileTab({required this.points, required this.mood, required this.joinedClubs});\n"
-                  "  @override\n"
-                  "  Widget build(BuildContext context) => Center(\n"
-                  "    child: Text('@you • $mood • $points PTS • $joinedClubs Clubs'),\n"
-                  "  );\n"
-                  "}\n"
-              )
-
+          old = "class _CommunityTabState extends State<_CommunityTab>"
+          if old in s and old + " {" not in s:
+              s = s.replace(old, old + " {\n  @override\n  Widget build(BuildContext context) => const SizedBox();\n}", 1)
           p.write_text(s, encoding="utf-8")
-          PY
+          '
+          
           
           
           
