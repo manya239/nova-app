@@ -30,33 +30,8 @@ jobs:
         run: flutter pub get
 
       - name: Create Android project if missing
-        run: flutter create --platforms=android --project-name nova_app .
-      - name: Patch main.dart generics safely
-        run: |
-          python3 - <<'PY'
-          import re
-          from pathlib import Path
+        run: flutter create --platforms=android .
 
-          p = Path("lib/main.dart")
-          s = p.read_text(encoding="utf-8")
-
-          s = re.sub(r'List<[^>]*>|List>', 'List', s)
-          s = re.sub(
-              r'class _CommunityTabState extends State<_CommunityTab>\s*(?!\{)',
-              'class _CommunityTabState extends State<_CommunityTab> {\n  @override\n  Widget build(BuildContext context) => const SizedBox();\n}\n// ',
-              s,
-              count=1,
-          )
-
-          p.write_text(s, encoding="utf-8")
-          PY
-          
-          
-          
-          
-          
-
-          
       - name: Build debug APK
         run: flutter build apk --debug
 
