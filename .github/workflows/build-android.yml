@@ -31,7 +31,31 @@ jobs:
 
       - name: Create Android project if missing
         run: flutter create --platforms=android --project-name nova_app .
+      - name: Patch main.dart generics safely
+        run: |
+          python3 - <<'EOF'
+          import re
+          from pathlib import Path
 
+          p = Path("lib/main.dart")
+          s = p.read_text(encoding="utf-8")
+
+          # Strip broken/stripped List generics on fields & params
+          s = re.sub(r'\bfinal\s+List>\s+(\w+)\s*;', r'final List \1;', s)
+          s = re.sub(r'\bfinal\s+List<[^>]*>\s+(\w+)\s*;', r'final List \1;', s)
+          s = re.sub(r'\bfinal\s+List>\s+(\w+)\s*=', r'final \1 =', s)
+          s = re.sub(r'\bfinal\s+List<[^>]*>\s+(\w+)\s*=', r'final \1 =', s)
+
+          # Ensure _CommunityTabState has opening brace if stripped
+          s = re.sub(
+              r'class\s+_CommunityTabState\s+extends\s+State<_CommunityTab>\s*\n',
+              'class _CommunityTabState extends State<_CommunityTab> {\n',
+              s,
+          )
+
+          p.write_text(s, encoding="utf-8")
+          EOF
+          
       - name: Build debug APK
         run: flutter build apk --debug
 
