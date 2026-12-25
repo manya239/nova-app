@@ -37,24 +37,132 @@ jobs:
           import re
           from pathlib import Path
 
+          lt, gt = chr(60), chr(62)
           p = Path("lib/main.dart")
           s = p.read_text(encoding="utf-8")
 
-          # Strip broken/stripped List generics on fields & params
           s = re.sub(r'\bfinal\s+List>\s+(\w+)\s*;', r'final List \1;', s)
           s = re.sub(r'\bfinal\s+List<[^>]*>\s+(\w+)\s*;', r'final List \1;', s)
           s = re.sub(r'\bfinal\s+List>\s+(\w+)\s*=', r'final \1 =', s)
           s = re.sub(r'\bfinal\s+List<[^>]*>\s+(\w+)\s*=', r'final \1 =', s)
 
-          # Ensure _CommunityTabState has opening brace if stripped
-          s = re.sub(
-              r'class\s+_CommunityTabState\s+extends\s+State<_CommunityTab>\s*\n',
-              'class _CommunityTabState extends State<_CommunityTab> {\n',
-              s,
-          )
+          marker = "class _CommunityTabState"
+          if marker in s and "class _AlertsTab" not in s:
+              idx = s.index(marker)
+              tail = f"""class _CommunityTabState extends State{lt}_CommunityTab{gt} {{
+  final TextEditingController _msgController = TextEditingController();
+
+  @override
+  void dispose() {{
+    _msgController.dispose();
+    super.dispose();
+  }}
+
+  @override
+  Widget build(BuildContext context) {{
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        Text('Club Lounge', style: Theme.of(context).textTheme.headlineSmall),
+        const SizedBox(height: 10),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              children: [
+                ...widget.messages.map(
+                  (m) => Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Row(
+                      children: [
+                        Text('${{m['sender']}}: ', style: const TextStyle(color: NovaTheme.glowPurple, fontWeight: FontWeight.w700)),
+                        Expanded(child: Text('${{m['text']}}')),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: _msgController,
+                        decoration: const InputDecoration(hintText: 'Message your club...', border: OutlineInputBorder()),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    IconButton.filled(
+                      onPressed: () {{
+                        final t = _msgController.text.trim();
+                        if (t.isEmpty) return;
+                        widget.onSendMessage(t);
+                        _msgController.clear();
+                      }},
+                      icon: const Icon(Icons.send_rounded),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }}
+}}
+
+class _AlertsTab extends StatelessWidget {{
+  final List alerts;
+  const _AlertsTab({{required this.alerts}});
+
+  @override
+  Widget build(BuildContext context) {{
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        Text('Activity Updates', style: Theme.of(context).textTheme.headlineSmall),
+        const SizedBox(height: 12),
+        ...alerts.map((a) => Card(child: ListTile(title: Text('$a')))),
+      ],
+    );
+  }}
+}}
+
+class _ProfileTab extends StatelessWidget {{
+  final int points;
+  final String mood;
+  final int joinedClubs;
+  const _ProfileTab({{required this.points, required this.mood, required this.joinedClubs}});
+
+  @override
+  Widget build(BuildContext context) {{
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              children: [
+                Text('@you', style: Theme.of(context).textTheme.headlineSmall),
+                const SizedBox(height: 6),
+                Text('Mood: $mood  •  Points: $points  •  Clubs: $joinedClubs'),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }}
+}}
+"""
+              s = s[:idx] + tail
 
           p.write_text(s, encoding="utf-8")
           EOF
+          
+          
+
           
       - name: Build debug APK
         run: flutter build apk --debug
