@@ -109,7 +109,7 @@ class _NovaShellState extends State<NovaShell> {
                     const SizedBox(height: 16),
                     const Text(
                       'Phase 1 Shell Ready • Your World. Your Community. Your Playground.',
-                      textAlign: TextAlign.center,
+                      textAlign: MainAxisSize.center,
                       style: TextStyle(color: NovaTheme.mutedSilver, fontSize: 12),
                     ),
                   ],
